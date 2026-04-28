@@ -525,6 +525,8 @@ Measured on an Apple M1 MacBook Air (8 GB RAM) under normal lab conditions:
 Leaves approximately 4.9 GB for normal macOS and browser usage. The machine remains fully usable while the lab runs.
 
 ---
+## 15. Medium Article
+https://medium.com/@namanbhatt-01/building-a-network-security-monitoring-lab-on-apple-silicon-a-complete-technical-walkthrough-dd94f94cddd6
 
 ## 14. Research Papers
 
