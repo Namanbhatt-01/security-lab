@@ -1,0 +1,78 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# HomeSOC — Docker Compose Stack
+# ══════════════════════════════════════════════════════════════════════════════
+#
+# Services:
+#   loki    — Log aggregation (receives structured logs from Fluent Bit)
+#   grafana — Dashboarding & alerting (reads from Loki)
+#
+# Usage:
+#   docker compose up -d          # start
+#   docker compose down           # stop
+#   docker compose logs -f loki   # stream Loki logs
+#
+# Credentials are loaded from the .env file in the repo root.
+# Copy .env.example → .env and fill in real values before starting.
+# ══════════════════════════════════════════════════════════════════════════════
+
+services:
+
+  # ── Loki ──────────────────────────────────────────────────────────────────
+  # Log aggregation backend.  Receives structured JSON from Fluent Bit on
+  # port 3100 and stores it in a local BoltDB/filesystem store.
+  # Loki 2.9.x uses the boltdb-shipper schema (v11); see docker/loki/loki-config.yaml.
+  loki:
+    image:            grafana/loki:2.9.10
+    platform:         linux/arm64        # native ARM64 — no QEMU emulation overhead
+    container_name:   homesoc-loki
+    ports:
+      - "3100:3100"                      # HTTP push + query API
+    volumes:
+      - ./loki/loki-config.yaml:/etc/loki/local-config.yaml:ro
+      - loki-data:/loki                  # persistent chunk + index storage
+    command: -config.file=/etc/loki/local-config.yaml
+    restart: unless-stopped
+    healthcheck:
+      test:     ["CMD-SHELL", "wget -q --spider http://localhost:3100/ready || exit 1"]
+      interval: 10s
+      timeout:  5s
+      retries:  5
+
+  # ── Grafana ───────────────────────────────────────────────────────────────
+  # Dashboard and alerting frontend.  The Loki datasource is provisioned
+  # automatically from docker/grafana/provisioning/datasources/loki.yaml —
+  # no manual "Add datasource" step is required on first run.
+  grafana:
+    image:            grafana/grafana:10.4.3
+    platform:         linux/arm64
+    container_name:   homesoc-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      # Credentials — override in .env to avoid committing secrets.
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-seclab2025}
+      # Disable public sign-up and telemetry.
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning/:/etc/grafana/provisioning/:ro
+    depends_on:
+      loki:
+        condition: service_healthy       # wait for Loki to be ready before starting
+    restart: unless-stopped
+    healthcheck:
+      test:     ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout:  5s
+      retries:  5
+
+
+# ── Named volumes ──────────────────────────────────────────────────────────────
+# Docker manages these volumes; they persist across `docker compose down`.
+# To fully reset storage: docker compose down -v
+volumes:
+  loki-data:
+  grafana-data:

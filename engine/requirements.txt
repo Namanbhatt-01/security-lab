@@ -1,0 +1,8 @@
+# HomeSOC Engine — Python dependencies
+#
+# Install:  pip install -r engine/requirements.txt
+#
+# Only threat_intel_updater uses requests; all other modules use stdlib only.
+# Pin the minor version so the lab is reproducible across machines.
+
+requests==2.31.0

@@ -1,0 +1,37 @@
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+# virtual environment — recreate with: python3.12 -m venv .venv && pip install -r engine/requirements.txt
+.venv/
+
+# ── Environment & secrets ─────────────────────────────────────────────────────
+# never commit real credentials
+.env
+
+# ── Runtime logs & state ──────────────────────────────────────────────────────
+*.log
+# Fluent Bit position databases (/tmp/flb_*.db)
+*.db
+# packet captures
+*.pcap
+
+# ── macOS ─────────────────────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# ── Editor / IDE ──────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── Zeek logs (runtime output — not committed) ─────────────────────────────────
+logs/zeek/*.log
+logs/zeek/*.log.gz
+
+# ── Temporary attack artefacts ────────────────────────────────────────────────
+/tmp/nmap_scan.txt
+/tmp/ssh_wordlist.txt

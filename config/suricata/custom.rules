@@ -1,0 +1,53 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# HomeSOC — Custom Suricata Detection Rules
+# ══════════════════════════════════════════════════════════════════════════════
+#
+# SID range reserved for HomeSOC custom rules: 9000001 – 9000999
+# SID range for auto-generated threat-intel rules: 8000000 – 8999999
+# (Emerging Threats rules occupy 2000000+; do not overlap.)
+#
+# IMPORTANT: Suricata requires each rule on a SINGLE LINE.
+# Multi-line formatting is not valid syntax and will cause "Signature missing
+# required value sid" parse errors.
+#
+# Threshold syntax:
+#   type both   — fires on the Nth event, then suppresses until window resets
+#   type limit  — fires once per window (idempotent)
+#   track by_src — per source IP
+#
+# After editing, hot-reload without restart:
+#   sudo suricatasc -c reload-rules
+# ══════════════════════════════════════════════════════════════════════════════
+
+
+# ── DoS: ICMP Flood ───────────────────────────────────────────────────────────
+# Fires when ≥ 50 ICMP packets arrive from one source in 5 seconds.
+alert icmp any any -> $HOME_NET any (msg:"CUSTOM ICMP Flood DoS"; threshold:type both,track by_src,count 50,seconds 5; classtype:attempted-dos; sid:9000001; rev:1;)
+
+# ── Recon: Nmap / SYN Port Scan ───────────────────────────────────────────────
+# Fires when ≥ 15 SYN packets arrive from one source to different ports in 3 s.
+alert tcp any any -> $HOME_NET any (msg:"CUSTOM Nmap Port Scan"; flags:S; threshold:type both,track by_src,count 15,seconds 3; classtype:network-scan; sid:9000002; rev:1;)
+
+# ── Brute Force: SSH ──────────────────────────────────────────────────────────
+# Fires when ≥ 5 connections to port 22 arrive from one source in 60 s.
+alert tcp any any -> $HOME_NET 22 (msg:"CUSTOM SSH Brute Force"; flow:to_server; threshold:type both,track by_src,count 5,seconds 60; classtype:attempted-admin; sid:9000003; rev:2;)
+
+# ── Brute Force: FTP ──────────────────────────────────────────────────────────
+# Fires when ≥ 5 connections to port 21 arrive from one source in 30 s.
+alert tcp any any -> $HOME_NET 21 (msg:"CUSTOM FTP Brute Force"; flow:to_server; threshold:type both,track by_src,count 5,seconds 30; classtype:attempted-admin; sid:9000004; rev:2;)
+
+# ── Web Attack: HTTP Admin Path Probe ─────────────────────────────────────────
+# Fires on any HTTP request containing "/admin" in the URI (case-insensitive).
+alert http any any -> $HOME_NET any (msg:"CUSTOM HTTP Admin Probe"; http.uri; content:"/admin"; nocase; classtype:web-application-attack; sid:9000005; rev:1;)
+
+# ── Web Attack: HTTP Path Traversal (literal) ─────────────────────────────────
+# Fires on literal "../" sequences in the URI.
+alert http any any -> $HOME_NET any (msg:"CUSTOM HTTP Path Traversal literal"; http.uri; content:"../"; classtype:web-application-attack; sid:9000006; rev:1;)
+
+# ── Web Attack: HTTP Path Traversal (URL-encoded) ─────────────────────────────
+# Fires on URL-encoded traversal: %2e%2e ('..'). Catches single and double encoding.
+alert http any any -> $HOME_NET any (msg:"CUSTOM HTTP Path Traversal encoded"; http.uri; content:"%2e%2e"; nocase; classtype:web-application-attack; sid:9000007; rev:1;)
+
+# ── Web Attack: .env File Probe ───────────────────────────────────────────────
+# Fires when a request attempts to fetch the application .env secrets file.
+alert http any any -> $HOME_NET any (msg:"CUSTOM HTTP Env File Probe"; http.uri; content:"/.env"; nocase; classtype:web-application-attack; sid:9000008; rev:1;)
